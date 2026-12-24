@@ -35,7 +35,7 @@ Carte Lovelace qui résume un **système d'alarme** en un coup d'œil : état, a
 
 Elle fonctionne avec tout panneau `alarm_control_panel` de Home Assistant : **Ajax** avec l'intégration [Aegis](https://github.com/bvis/aegis-hass), [Alarmo](https://github.com/nielsfaber/alarmo), etc.
 
-**🎮 Démo** : ouvrez `docs/demo.html` par un serveur web local (la vraie carte, avec des données inventées).
+**🎮 [Essayer la démo en ligne](https://marlboro62.github.io/alarme-card/docs/demo.html)** : la vraie carte avec des données inventées, sans Home Assistant ni alarme.
 
 ## Ce que la carte affiche
 
