@@ -6,6 +6,7 @@
  *
  * type: custom:alarme-card
  * entity: alarm_control_panel.maison
+ * notify: [notify.mobile_app_…], alert_automation: automation.…   (facultatif : boutons d'alerte)
  * sensors: [binary_sensor.porte_entree, …]   (facultatif : détectés seuls s'ils sont liés à la centrale)
  *
  * Le code d'alarme n'est jamais lu dans la configuration, ni enregistré, ni affiché : il est saisi sur la carte,
@@ -14,7 +15,7 @@
  * © 2026 Marlboro62.
  */
 (() => {
-const CARD_VERSION = "0.1.0";
+const CARD_VERSION = "0.2.0";
 
 /* ---------------------------------------------------------------- textes */
 
@@ -44,6 +45,9 @@ const TEXT = {
     e_alarm: "Alarme intrusion", e_panic: "Bouton panique", e_fire: "Incendie", e_co_alarm: "Monoxyde de carbone", e_flood: "Fuite d'eau", e_glass_break: "Bris de vitre", e_tamper: "Sabotage",
     e_malfunction: "Défaut", e_battery_low: "Pile faible", e_connection_lost: "Connexion perdue", e_arm: "Armée", e_arm_night: "Armée (nuit)", e_disarm: "Désarmée", e_disarm_night: "Mode nuit désactivé",
     e_arm_failed: "Armement refusé", e_door_open: "Ouverture", e_motion: "Mouvement", e_doorbell_pressed: "Sonnette",
+    alerts: "Alertes", a_notify: "Prévenir", a_urgent: "Urgence", confirm_notify: "Appuyez encore pour envoyer l'état de l'alarme à {n} appareil(s).", confirm_urgent: "Appuyez encore pour lancer l'alerte urgente.",
+    sent_notify: "Notification transmise à Home Assistant.", sent_urgent: "Alerte urgente lancée dans Home Assistant.", failed_notify: "Notification non envoyée : {list}", failed_urgent: "Alerte urgente non lancée : {msg}",
+    auto_on: "Alertes automatiques actives", auto_off: "Alertes automatiques désactivées", auto_missing: "Automatisation d'alerte introuvable ou indisponible", auto_last: "dernière : {when}", open_list: "Ouvert : {list}",
     code_config: "Le code d'alarme ne doit jamais être dans la configuration de la carte : retirez « code ». Il se saisit sur la carte.",
   },
   en: {
@@ -71,6 +75,9 @@ const TEXT = {
     e_alarm: "Intrusion alarm", e_panic: "Panic button", e_fire: "Fire", e_co_alarm: "Carbon monoxide", e_flood: "Water leak", e_glass_break: "Glass break", e_tamper: "Tamper",
     e_malfunction: "Malfunction", e_battery_low: "Low battery", e_connection_lost: "Connection lost", e_arm: "Armed", e_arm_night: "Armed (night)", e_disarm: "Disarmed", e_disarm_night: "Night mode off",
     e_arm_failed: "Arming refused", e_door_open: "Opening", e_motion: "Motion", e_doorbell_pressed: "Doorbell",
+    alerts: "Alerts", a_notify: "Notify", a_urgent: "Emergency", confirm_notify: "Press again to send the alarm state to {n} device(s).", confirm_urgent: "Press again to start the emergency alert.",
+    sent_notify: "Notification handed to Home Assistant.", sent_urgent: "Emergency alert started in Home Assistant.", failed_notify: "Notification not sent: {list}", failed_urgent: "Emergency alert not started: {msg}",
+    auto_on: "Automatic alerts on", auto_off: "Automatic alerts off", auto_missing: "Alert automation not found or unavailable", auto_last: "last: {when}", open_list: "Open: {list}",
     code_config: "The alarm code must never be in the card configuration: remove “code”. It is typed on the card.",
   },
 };
@@ -124,12 +131,17 @@ const EVENT_LOOK = {
 const DEFAULTS = {
   title: "",
   battery_warn: 20,
-  show_modes: true, show_sensors: true, show_watch: true, show_hub: true, show_groups: true, show_events: true,
+  show_modes: true, show_alerts: true, show_sensors: true, show_watch: true, show_hub: true, show_groups: true, show_events: true,
   max_events: 5, event_days: 7,
   language: "auto", theme: "v2", text_size: 100,
 };
 const CODE_TIMEOUT = 30000; // code oublié à l'écran : effacé au bout de 30 s
 const CONFIRM_TIMEOUT = 6000;
+
+/** Actions notify proposées dans l'éditeur : téléphones et tablettes de l'application d'abord. */
+const NOT_A_TARGET = ["send_message", "persistent_notification", "notify"];
+const notifyActions = (hass) => Object.keys(hass?.services?.notify || {}).filter((n) => !NOT_A_TARGET.includes(n))
+  .sort((a, b) => b.startsWith("mobile_app_") - a.startsWith("mobile_app_") || a.localeCompare(b)).map((n) => `notify.${n}`);
 
 const isDead = (st) => !st || st.state === "unavailable" || st.state === "unknown" || st.state === "";
 const asList = (v) => (Array.isArray(v) ? v : typeof v === "string" && v ? [v] : []);
@@ -178,7 +190,8 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .modes button.on ha-icon { color: var(--c); }
 .modes button.ask { border-color: var(--al-warn); } .modes button.ask ha-icon { color: var(--al-warn); }
 .modes button.urgent { border-color: var(--al-bad); background: color-mix(in srgb, var(--al-bad) 22%, transparent); } .modes button.urgent ha-icon { color: var(--al-bad); }
-.msg { margin: 8px 4px 0; font-size: .82rem; color: var(--al-warn); overflow-wrap: anywhere; } .msg.err { color: var(--al-bad); }
+.msg { margin: 8px 4px 0; font-size: .82rem; color: var(--al-warn); overflow-wrap: anywhere; } .msg.err { color: var(--al-bad); } .msg.done { color: var(--al-ok); }
+.alerts button { flex-direction: row; justify-content: center; gap: 8px; min-height: 46px; font-size: .84rem; } .alerts { margin: 0 0 6px; }
 .pad { margin-top: 10px; padding: 12px; border-radius: 14px; border: 1px solid var(--med-line); background: var(--med-surface); }
 .pad-h { font-size: .86rem; font-weight: 600; text-align: center; }
 .dots { height: 30px; line-height: 30px; text-align: center; font-size: 1.3rem; letter-spacing: 6px; overflow: hidden; }
@@ -238,6 +251,7 @@ class AlarmeCard extends HTMLElement {
     if (["code", "pin", "default_code"].some((k) => k in c)) throw new Error(translate(langOf(c, this._hass), "code_config"));
     if (c.entity && !String(c.entity).startsWith("alarm_control_panel.")) throw new Error("entity : alarm_control_panel.…");
     if (this._config && this._config.entity !== c.entity) { this._history = null; this._histKey = null; this._message = null; }
+    this._note = null;
     this._config = { ...DEFAULTS, ...c };
     this._closePad();
     this._confirm = null;
@@ -287,6 +301,7 @@ class AlarmeCard extends HTMLElement {
     if (!el || el.disabled) return;
     const { act, value, entity } = el.dataset;
     if (act === "mode") this._press(value);
+    else if (act === "alert") this._alert(value);
     else if (act === "digit") this._type(value);
     else if (act === "erase") { this._code = this._code.slice(0, -1); this._dots(); this._armPadTimer(); }
     else if (act === "cancel") this._closePad();
@@ -326,7 +341,7 @@ class AlarmeCard extends HTMLElement {
   async _press(mode) {
     const id = this._config.entity, state = this._state();
     if (!MODES[mode] || this._busy || state === "unavailable" || state === mode) return;
-    this._message = null;
+    this._message = this._note = null;
     const a = this._hass.states[id].attributes || {};
     const needCode = a.code_format && (mode === "disarmed" || a.code_arm_required !== false);
     if (needCode) {
@@ -339,13 +354,63 @@ class AlarmeCard extends HTMLElement {
     const open = mode === "disarmed" ? [] : this._openNames();
     if ((mode === "disarmed" || open.length) && this._confirm !== mode) {
       this._closePad();
-      this._confirm = mode;
-      clearTimeout(this._confirmTimer);
-      this._confirmTimer = setTimeout(() => { this._confirm = null; this._render(); }, CONFIRM_TIMEOUT);
-      this._render();
+      this._ask(mode);
       return;
     }
     this._send(mode);
+  }
+
+  /** Premier appui : on demande de confirmer, pendant 6 s. */
+  _ask(what) {
+    this._confirm = what;
+    clearTimeout(this._confirmTimer);
+    this._confirmTimer = setTimeout(() => { this._confirm = null; this._render(); }, CONFIRM_TIMEOUT);
+    this._render();
+  }
+
+  /** « Prévenir » : état de l'alarme aux appareils choisis. « Urgence » : lance l'automatisation d'alerte. Toujours deux appuis. */
+  async _alert(kind) {
+    if (this._busy || !["notify", "urgent"].includes(kind) || this._hass.connected === false) return;
+    this._message = this._note = null;
+    if (this._confirm !== kind) { this._closePad(); this._ask(kind); return; }
+    clearTimeout(this._confirmTimer);
+    this._confirm = null;
+    this._busy = true;
+    this._render();
+    try {
+      if (kind === "urgent") await this._hass.callService("automation", "trigger", { entity_id: this._config.alert_automation });
+      else {
+        const targets = asList(this._config.notify), data = { title: this._config.title || this._t("title"), message: this._summary() };
+        const results = await Promise.allSettled(targets.map((id) => this._notify(id, data)));
+        const failed = targets.filter((id, i) => results[i].status === "rejected");
+        if (failed.length) throw new Error(failed.join(", "));
+      }
+      this._note = this._t(`sent_${kind}`);
+    } catch (e) {
+      const msg = String(e?.message || "?");
+      this._message = this._t(`failed_${kind}`, { msg, list: msg });
+    } finally {
+      this._busy = false;
+      this._render();
+    }
+  }
+
+  /** Action notify.… (application mobile) ou entité notify.… */
+  async _notify(id, data) {
+    const [domain, name] = String(id).split(".");
+    if (domain !== "notify" || !name) throw new Error(id);
+    if (!this._hass.services?.notify?.[name] && this._hass.states[id]) return this._hass.callService("notify", "send_message", { entity_id: id, ...data });
+    return this._hass.callService("notify", name, data);
+  }
+
+  _summary() {
+    const state = this._state(), open = this._openNames(), danger = this._active(this._resolve().groups.danger);
+    return [
+      TEXT.fr[`s_${state}`] ? this._t(`s_${state}`) : state,
+      state === "unavailable" ? this._t("unknown") : "",
+      ...danger.map((id) => `${this._name(id)} : ${this._label(id)}`),
+      open.length ? this._t("open_list", { list: open.join(", ") }) : "",
+    ].filter(Boolean).join("\n");
   }
 
   async _send(mode, code) {
@@ -601,9 +666,9 @@ class AlarmeCard extends HTMLElement {
     }
     if (state === "unavailable" && this._pad) this._closePad();
     this._put("top", head + this._hero(st, state) + (c.show_modes ? this._modes(st, state) : ""));
-    const ask = !this._confirm ? "" : this._confirm === "disarmed" ? this._t("confirm_disarm") : this._t("confirm_open", { list: this._openNames().join(", ") });
-    this._put("msg", this._message ? `<div class="msg err">${esc(this._message)}</div>` : this._busy ? `<div class="msg">${esc(this._t("sending"))}</div>` : ask ? `<div class="msg">${esc(ask)}</div>` : "");
-    this._put("rest", (c.show_groups ? this._panels() : "") + (c.show_sensors ? this._sensors(state) : "") + (c.show_watch ? this._watch(st, state) : "") + (c.show_hub ? this._hub() : "") + (c.show_events ? this._timeline() : ""));
+    const ask = !this._confirm ? "" : ["notify", "urgent"].includes(this._confirm) ? this._t(`confirm_${this._confirm}`, { n: asList(c.notify).length }) : this._confirm === "disarmed" ? this._t("confirm_disarm") : this._t("confirm_open", { list: this._openNames().join(", ") });
+    this._put("msg", this._message ? `<div class="msg err">${esc(this._message)}</div>` : this._busy ? `<div class="msg">${esc(this._t("sending"))}</div>` : ask ? `<div class="msg">${esc(ask)}</div>` : this._note ? `<div class="msg done">${esc(this._note)}</div>` : "");
+    this._put("rest", (c.show_alerts ? this._alerts() : "") + (c.show_groups ? this._panels() : "") + (c.show_sensors ? this._sensors(state) : "") + (c.show_watch ? this._watch(st, state) : "") + (c.show_hub ? this._hub() : "") + (c.show_events ? this._timeline() : ""));
   }
 
   _hero(st, state) {
@@ -646,6 +711,18 @@ class AlarmeCard extends HTMLElement {
 
   _row(tone, icon, text, small, entity, key) {
     return `<div class="row ${tone}"${entity ? ` data-entity="${esc(entity)}" data-key="${esc(key || entity)}" role="button" tabindex="0"` : ""}><ha-icon icon="${icon}"></ha-icon><span>${esc(text)}</span>${small ? `<small>${esc(small)}</small>` : ""}</div>`;
+  }
+
+  /** Boutons d'alerte et état de l'automatisation ; rien tant qu'aucun destinataire n'est choisi. */
+  _alerts() {
+    const c = this._config, auto = c.alert_automation, kinds = [asList(c.notify).length && "notify", auto && "urgent"].filter(Boolean);
+    if (!kinds.length) return "";
+    const st = this._hass.states[auto], dead = isDead(st), last = Date.parse(st?.attributes?.last_triggered);
+    const off = this._busy || this._hass.connected === false;
+    const buttons = kinds.map((k) => `<button data-act="alert" data-value="${k}" data-key="a-${k}" class="${this._confirm === k ? "ask" : k === "urgent" ? "urgent" : ""}"${off || (k === "urgent" && dead) ? " disabled" : ""}><ha-icon icon="${k === "urgent" ? "mdi:alarm-light" : "mdi:cellphone-message"}"></ha-icon>${esc(this._t(this._confirm === k ? "confirm" : `a_${k}`))}</button>`).join("");
+    const row = !auto ? "" : dead ? this._row("bad", "mdi:bell-alert", this._t("auto_missing"), "")
+      : this._row(st.state === "on" ? "ok" : "warn", st.state === "on" ? "mdi:bell-check" : "mdi:bell-off", this._t(st.state === "on" ? "auto_on" : "auto_off"), Number.isFinite(last) ? this._t("auto_last", { when: this._ago(last) }) : "", auto, "a-auto");
+    return this._section("mdi:bell-ring-outline", this._t("alerts"), `<div class="modes alerts">${buttons}</div>${row}`);
   }
 
   _panels() {
@@ -741,19 +818,21 @@ const LABELS = {
   fr: {
     entity: "Panneau d'alarme", title: "Titre (vide = Alarme)", icon: "Icône de l'en-tête", sensors: "Détecteurs (vide = ceux liés à la centrale)", exclude: "Entités à ignorer",
     hub_entities: "Entités de la centrale (secteur, réseau…) à ajouter", batteries: "Piles à ajouter", event_entity: "Entité d'événements (vide = automatique)", hide_modes: "Boutons d'armement à masquer",
-    battery_warn: "Pile faible à partir de", show_modes: "Boutons d'armement", show_groups: "Section Groupes", show_sensors: "Section Détecteurs", show_watch: "Section À surveiller", show_hub: "Section Centrale",
+    battery_warn: "Pile faible à partir de", notify: "Appareils prévenus par le bouton « Prévenir »", alert_automation: "Automatisation lancée par le bouton « Urgence »", show_alerts: "Section Alertes",
+    show_modes: "Boutons d'armement", show_groups: "Section Groupes", show_sensors: "Section Détecteurs", show_watch: "Section À surveiller", show_hub: "Section Centrale",
     show_events: "Section Derniers événements", max_events: "Nombre d'événements affichés", event_days: "Jours d'historique lus", theme: "Couleurs de la carte", language: "Langue", text_size: "Taille du texte (100 % = normal)",
     v2: "Style MyElectricalData (bleu nuit)", auto: "Style MyElectricalData, clair ou sombre selon Home Assistant", ha: "Thème Home Assistant (clair ou sombre)", l_auto: "Automatique (langue de Home Assistant)", days: "jours",
   },
   en: {
     entity: "Alarm panel", title: "Title (empty = Alarm)", icon: "Header icon", sensors: "Sensors (empty = those linked to the hub)", exclude: "Entities to ignore",
     hub_entities: "Hub entities (mains, network…) to add", batteries: "Batteries to add", event_entity: "Event entity (empty = automatic)", hide_modes: "Arming buttons to hide",
-    battery_warn: "Low battery from", show_modes: "Arming buttons", show_groups: "Groups section", show_sensors: "Sensors section", show_watch: "Needs attention section", show_hub: "Hub section",
+    battery_warn: "Low battery from", notify: "Devices reached by the “Notify” button", alert_automation: "Automation started by the “Emergency” button", show_alerts: "Alerts section",
+    show_modes: "Arming buttons", show_groups: "Groups section", show_sensors: "Sensors section", show_watch: "Needs attention section", show_hub: "Hub section",
     show_events: "Latest events section", max_events: "Number of events shown", event_days: "Days of history read", theme: "Card colors", language: "Language", text_size: "Text size (100% = normal)",
     v2: "MyElectricalData style (dark blue)", auto: "MyElectricalData style, light or dark following Home Assistant", ha: "Home Assistant theme (light or dark)", l_auto: "Automatic (Home Assistant language)", days: "days",
   },
 };
-const editorSchema = (lang) => {
+const editorSchema = (lang, targets) => {
   const l = LABELS[lang], bool = (name) => ({ name, selector: { boolean: {} } });
   const pick = (name, options, multiple) => ({ name, selector: { select: { mode: multiple ? "list" : "dropdown", ...(multiple ? { multiple: true } : {}), options } } });
   const number = (name, min, max, unit) => ({ name, selector: { number: { min, max, mode: "box", ...(unit ? { unit_of_measurement: unit } : {}) } } });
@@ -768,7 +847,9 @@ const editorSchema = (lang) => {
     { name: "event_entity", selector: { entity: { domain: "event" } } },
     number("battery_warn", 1, 100, "%"),
     pick("hide_modes", Object.keys(MODES).filter((k) => k !== "disarmed").map((value) => ({ value, label: TEXT[lang][`m_${value}`] })), true),
-    ...["show_modes", "show_groups", "show_sensors", "show_watch", "show_hub", "show_events"].map(bool),
+    { name: "notify", selector: { select: { mode: "dropdown", multiple: true, custom_value: true, options: targets.map((value) => ({ value, label: value.replace(/^notify\.(mobile_app_)?/, "").replace(/_/g, " ") })) } } },
+    { name: "alert_automation", selector: { entity: { domain: "automation" } } },
+    ...["show_modes", "show_alerts", "show_groups", "show_sensors", "show_watch", "show_hub", "show_events"].map(bool),
     number("max_events", 1, 20), number("event_days", 1, 30, l.days),
     pick("theme", ["v2", "auto", "ha"].map((value) => ({ value, label: l[value] }))),
     pick("language", [{ value: "auto", label: l.l_auto }, { value: "fr", label: "Français" }, { value: "en", label: "English" }]),
@@ -798,7 +879,8 @@ class AlarmeCardEditor extends HTMLElement {
     }
     const lang = langOf(this._config, this._hass);
     this._form.hass = this._hass;
-    if (this._lang !== lang) { this._lang = lang; this._form.schema = editorSchema(lang); }
+    const targets = notifyActions(this._hass), key = [lang, ...targets].join("|");
+    if (this._schemaKey !== key) { this._schemaKey = key; this._form.schema = editorSchema(lang, targets); }
     this._form.data = { ...DEFAULTS, ...this._config };
   }
 }

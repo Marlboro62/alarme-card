@@ -1,0 +1,186 @@
+blueprint:
+  name: Carte Alarme · alertes mobiles et SMS
+  description: >
+    Prévient vos téléphones et tablettes quand l'alarme se déclenche, même si aucun tableau de bord n'est ouvert.
+    Les alertes urgentes sonnent même en mode silencieux et peuvent aussi partir par SMS avec un modem 3G/4G à carte SIM.
+
+
+    Pour essayer : menu ⋮ de l'automatisation, puis « Exécuter ». Une vraie alerte urgente part alors sur vos
+    appareils, SMS compris. L'alarme n'est jamais armée ni désarmée.
+  domain: automation
+  author: Marlboro62
+  source_url: https://github.com/Marlboro62/alarme-card/blob/main/blueprints/automation/alarme_alertes.yaml
+  homeassistant:
+    min_version: 2024.10.0
+  input:
+    alarm:
+      name: Panneau d'alarme
+      selector:
+        entity:
+          filter:
+            - domain: alarm_control_panel
+    phones:
+      name: Téléphones et tablettes
+      description: Appareils avec l'application Home Assistant (10 au plus).
+      default: []
+      selector:
+        device:
+          multiple: true
+          filter:
+            - integration: mobile_app
+    danger:
+      name: Détecteurs de fumée, de gaz ou de fuite (facultatif)
+      description: Alerte urgente dès que l'un d'eux s'active, même alarme désarmée.
+      default: []
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: binary_sensor
+    sms_action:
+      name: Action SMS du modem (facultatif)
+      description: Par exemple notify.huawei_lte ou l'action notify de votre modem Netgear. Seulement pour les alertes urgentes.
+      default: ""
+      selector:
+        text:
+    sms_numbers:
+      name: Numéros à prévenir par SMS
+      description: Au format +33612345678, séparés par des virgules. Vide = destinataires réglés dans l'intégration du modem.
+      default: ""
+      selector:
+        text:
+    notify_lost:
+      name: Prévenir si l'alarme est injoignable depuis 5 minutes
+      default: true
+      selector:
+        boolean:
+    notify_change:
+      name: Prévenir à chaque armement et désarmement
+      default: false
+      selector:
+        boolean:
+
+mode: parallel
+max: 10
+
+triggers:
+  - trigger: state
+    entity_id: !input alarm
+    to: triggered
+    id: triggered
+  - trigger: state
+    entity_id: !input danger
+    to: "on"
+    id: danger
+  - trigger: state
+    entity_id: !input alarm
+    to: unavailable
+    for: "00:05:00"
+    id: lost
+  - trigger: state
+    entity_id: !input alarm
+    to:
+      - disarmed
+      - armed_away
+      - armed_home
+      - armed_night
+      - armed_vacation
+      - armed_custom_bypass
+    id: change
+
+actions:
+  - variables:
+      alarm: !input alarm
+      phones: !input phones
+      sms_action: !input sms_action
+      sms_numbers: !input sms_numbers
+      notify_lost: !input notify_lost
+      notify_change: !input notify_change
+      # lancée à la main ou par le bouton « Urgence » de la carte : aucun déclencheur
+      reason: "{{ trigger.id | default('manual') }}"
+      before: "{{ trigger.from_state.state if trigger.from_state is defined and trigger.from_state else '' }}"
+  - if:
+      - condition: template
+        value_template: >
+          {{ reason in ['triggered', 'danger', 'manual'] or (reason == 'lost' and notify_lost)
+             or (reason == 'change' and notify_change and before not in ['', 'unknown', 'unavailable']) }}
+    then:
+      - variables:
+          urgent: "{{ reason in ['triggered', 'danger', 'manual'] }}"
+          place: "{{ state_attr(alarm, 'friendly_name') or 'Alarme' }}"
+          clock: "{{ now().strftime('%H:%M') }}"
+          state_name: >
+            {{ {'disarmed': 'désarmée', 'armed_away': 'armée (absent)', 'armed_home': 'armée (présent)', 'armed_night': 'armée (nuit)',
+                'armed_vacation': 'armée (vacances)', 'armed_custom_bypass': 'armée (personnalisé)', 'arming': 'armement en cours',
+                'pending': 'entrée détectée', 'triggered': 'déclenchée'}.get(states(alarm), 'état inconnu') }}
+          message: >
+            {% if reason == 'triggered' %}Alarme déclenchée à {{ clock }}.
+            {% elif reason == 'danger' %}{{ trigger.to_state.name }} : détection à {{ clock }}.
+            {% elif reason == 'lost' %}Alarme injoignable depuis 5 minutes : son état réel est inconnu.
+            {% elif reason == 'manual' %}Alerte lancée à la main à {{ clock }}. Alarme : {{ state_name }}.
+            {% else %}Alarme {{ state_name }} à {{ clock }}.{% endif %}
+      - variables:
+          push: >
+            {{ {'title': ('🚨 ' if urgent else '') ~ place, 'message': message,
+                'data': {'ttl': 0, 'priority': 'high', 'channel': 'alarm_stream',
+                         'push': {'sound': {'name': 'default', 'critical': 1, 'volume': 1.0}}} if urgent else {}} }}
+          # 70 caractères au plus : limite des modems Netgear
+          sms: "{{ (message ~ ' ' ~ place)[:70] }}"
+          numbers: "{{ sms_numbers.split(',') | map('trim') | reject('eq', '') | list }}"
+      # Une branche par destinataire : un appareil en panne ne bloque pas les autres
+      - parallel:
+          - if: "{{ phones | count > 0 }}"
+            then:
+              - action: "notify.mobile_app_{{ device_attr(phones[0], 'name') | slugify }}"
+                data: "{{ push }}"
+                continue_on_error: true
+          - if: "{{ phones | count > 1 }}"
+            then:
+              - action: "notify.mobile_app_{{ device_attr(phones[1], 'name') | slugify }}"
+                data: "{{ push }}"
+                continue_on_error: true
+          - if: "{{ phones | count > 2 }}"
+            then:
+              - action: "notify.mobile_app_{{ device_attr(phones[2], 'name') | slugify }}"
+                data: "{{ push }}"
+                continue_on_error: true
+          - if: "{{ phones | count > 3 }}"
+            then:
+              - action: "notify.mobile_app_{{ device_attr(phones[3], 'name') | slugify }}"
+                data: "{{ push }}"
+                continue_on_error: true
+          - if: "{{ phones | count > 4 }}"
+            then:
+              - action: "notify.mobile_app_{{ device_attr(phones[4], 'name') | slugify }}"
+                data: "{{ push }}"
+                continue_on_error: true
+          - if: "{{ phones | count > 5 }}"
+            then:
+              - action: "notify.mobile_app_{{ device_attr(phones[5], 'name') | slugify }}"
+                data: "{{ push }}"
+                continue_on_error: true
+          - if: "{{ phones | count > 6 }}"
+            then:
+              - action: "notify.mobile_app_{{ device_attr(phones[6], 'name') | slugify }}"
+                data: "{{ push }}"
+                continue_on_error: true
+          - if: "{{ phones | count > 7 }}"
+            then:
+              - action: "notify.mobile_app_{{ device_attr(phones[7], 'name') | slugify }}"
+                data: "{{ push }}"
+                continue_on_error: true
+          - if: "{{ phones | count > 8 }}"
+            then:
+              - action: "notify.mobile_app_{{ device_attr(phones[8], 'name') | slugify }}"
+                data: "{{ push }}"
+                continue_on_error: true
+          - if: "{{ phones | count > 9 }}"
+            then:
+              - action: "notify.mobile_app_{{ device_attr(phones[9], 'name') | slugify }}"
+                data: "{{ push }}"
+                continue_on_error: true
+          - if: "{{ urgent and sms_action | trim != '' }}"
+            then:
+              - action: "notify.{{ sms_action | trim | replace('notify.', '') }}"
+                data: "{{ {'message': sms, 'target': numbers} if numbers else {'message': sms} }}"
+                continue_on_error: true

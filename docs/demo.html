@@ -52,6 +52,8 @@
         <button data-v="none">Sans code</button><button data-v="number">Chiffres</button><button data-v="text">Texte</button></div></div>
       <div class="ctl">Détecteurs<div class="seg" data-key="sensors">
         <button data-v="ok">Tout va bien</button><button data-v="open">Fenêtre ouverte, pile faible</button><button data-v="smoke">Fumée</button><button data-v="cut">Coupure, hors ligne</button></div></div>
+      <div class="ctl">Alertes mobiles<div class="seg" data-key="alerts">
+        <button data-v="on">Actives</button><button data-v="off">Désactivées</button><button data-v="fail">Envoi impossible</button><button data-v="none">Non réglées</button></div></div>
       <h2 style="margin-top:18px">Affichage</h2>
       <div class="ctl">Page<div class="seg" data-key="page"><button data-v="dark">Sombre</button><button data-v="light">Clair</button></div></div>
       <div class="ctl">Couleurs (<code>theme</code>)<div class="seg" data-key="theme"><button data-v="v2">MyElectricalData</button><button data-v="auto">Automatique</button><button data-v="ha">Thème Home Assistant</button></div></div>
@@ -61,7 +63,7 @@
     <main class="stage">
       <div id="frame"></div>
       <div id="toast" role="status"></div>
-      <p class="hint">Les boutons réagissent comme dans Home Assistant, mais tout reste dans cette page : aucune alarme n'est commandée.</p>
+      <p class="hint">Les boutons réagissent comme dans Home Assistant, mais tout reste dans cette page : aucune alarme n'est commandée, aucune notification ni aucun SMS n'est envoyé.</p>
       <section class="panel"><h2>Configuration</h2><pre id="yaml"></pre></section>
       <details class="panel"><summary>Éditeur visuel (aperçu simplifié)</summary><p class="hint">Dans Home Assistant, les champs ont leurs vrais sélecteurs d'entités et d'icônes.</p><div id="editor"></div></details>
     </main>
@@ -104,10 +106,10 @@
     }
   });
 
-  const defaults = { state: "disarmed", system: "ajax", code: "none", sensors: "open", page: "dark", theme: "v2", lang: "fr", width: "mobile" };
+  const defaults = { state: "disarmed", system: "ajax", code: "none", sensors: "open", alerts: "on", page: "dark", theme: "v2", lang: "fr", width: "mobile" };
   let ui = { ...defaults }, extra = {}, timer;
   const MIN = 60000, now = () => Date.now(), iso = (t) => new Date(t).toISOString();
-  let since = now() - 120 * MIN, by = "Camille", log = [];
+  let since = now() - 120 * MIN, lastAlert = iso(now() - 3 * 1440 * MIN), by = "Camille", log = [];
   const calls = []; // appels simulés, sans le code
   const PANEL = { ajax: "alarm_control_panel.maison_exemple", alarmo: "alarm_control_panel.alarmo" };
   const toast = (t) => { document.getElementById("toast").textContent = t; };
@@ -160,7 +162,9 @@
       const e = log.filter((x) => x.t <= now()).sort((a, b) => b.t - a.t)[0];
       add("event.centrale_securite", iso(e.t), { event_types: ["arm", "disarm", "alarm"], event_type: e.type, friendly_name: "Centrale Événement" }, hub);
     }
+    if (ui.alerts !== "none") states["automation.alertes_alarme"] = { entity_id: "automation.alertes_alarme", state: ui.alerts === "off" ? "off" : "on", attributes: { friendly_name: "Alertes alarme", last_triggered: lastAlert }, last_changed: iso(now()) };
     return {
+      services: { notify: { mobile_app_telephone_camille: {}, mobile_app_tablette_salon: {}, huawei_lte: {}, send_message: {}, persistent_notification: {} } },
       states, entities, devices, connected: true, themes: { darkMode: ui.page === "dark" }, locale: { language: ui.lang },
       callWS: async (msg) => {
         if (msg.type === "config/entity_registry/get") return { options: {} };
@@ -172,6 +176,15 @@
       },
       callService: async (domain, service, data) => {
         calls.push({ domain, service, entity_id: data.entity_id, withCode: "code" in data });
+        if (domain === "notify" || domain === "automation") {
+          calls[calls.length - 1].data = data;
+          await new Promise((r) => setTimeout(r, 250));
+          if (ui.alerts === "fail" && !/tablette/.test(service)) throw new Error("service injoignable (démo)");
+          if (domain === "automation") lastAlert = iso(now());
+          toast(domain === "automation" ? "Simulation : notification critique et SMS par l'automatisation" : `Simulation : notification « ${data.message.replace(/\n/g, " · ")} »`);
+          render();
+          return;
+        }
         const given = data.code;
         await new Promise((r) => setTimeout(r, 250));
         const disarm = service === "alarm_disarm";
@@ -185,7 +198,7 @@
     };
   };
 
-  const config = () => ({ type: "custom:alarme-card", entity: PANEL[ui.system], ...(ui.system === "alarmo" ? { sensors: ["porte_entree", "fenetre_cuisine", "porte_garage", "mouvement_entree", "mouvement_salon", "fumee_cuisine", "fuite_cave"].map((x) => `binary_sensor.${x}`) } : {}), ...(ui.theme === "v2" ? {} : { theme: ui.theme }), ...extra });
+  const config = () => ({ type: "custom:alarme-card", entity: PANEL[ui.system], ...(ui.system === "alarmo" ? { sensors: ["porte_entree", "fenetre_cuisine", "porte_garage", "mouvement_entree", "mouvement_salon", "fumee_cuisine", "fuite_cave"].map((x) => `binary_sensor.${x}`) } : {}), ...(ui.alerts === "none" ? {} : { notify: ["notify.mobile_app_telephone_camille", "notify.mobile_app_tablette_salon"], alert_automation: "automation.alertes_alarme" }), ...(ui.theme === "v2" ? {} : { theme: ui.theme }), ...extra });
   const yaml = (c) => Object.entries(c).map(([k, v]) => (Array.isArray(v) ? `${k}:\n${v.map((x) => `  - ${x}`).join("\n")}` : `${k}: ${v}`)).join("\n");
   const card = document.createElement("alarme-card"), editor = document.createElement("alarme-card-editor");
   let shown = "";
@@ -211,7 +224,7 @@
     if (["state", "sensors", "system"].includes(k)) resetLog();
     render();
   }));
-  editor.addEventListener("config-changed", (ev) => { const { type, entity, sensors, theme, ...rest } = ev.detail.config; ui.theme = theme || "v2"; extra = rest; render(); });
+  editor.addEventListener("config-changed", (ev) => { const { type, entity, sensors, theme, notify, alert_automation, ...rest } = ev.detail.config; ui.theme = theme || "v2"; extra = rest; render(); });
   card.addEventListener("hass-more-info", (ev) => toast(`Home Assistant ouvrirait la fiche de ${ev.detail.entityId}`));
   resetLog();
   render();

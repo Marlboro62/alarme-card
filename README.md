@@ -49,6 +49,7 @@ Elle fonctionne avec tout panneau `alarm_control_panel` de Home Assistant : **Aj
 - **Détecteurs** : ouvertures, mouvement, fumée / gaz / eau, chocs, sabotage. Un clic sur une case donne la liste.
 - **À surveiller** : ce qui est ouvert ou en alerte, les défauts, les détecteurs hors ligne, les piles faibles et les coupures de courant.
 - **Centrale** : secteur et liaisons réseau. **Groupes** : état de chaque groupe Ajax.
+- **Alertes** (facultatif) : boutons « Prévenir » et « Urgence », et état des alertes automatiques.
 - **Derniers événements**, lus dans l'historique de Home Assistant.
 
 ## Sécurité
@@ -110,11 +111,43 @@ sensors:
 | `event_entity` | Entité d'événements de l'alarme | automatique (Aegis) |
 | `battery_warn` | Pile faible à partir de … % | `20` |
 | `hide_modes` | Boutons à masquer : `armed_away`, `armed_home`, `armed_night`, `armed_vacation`, `armed_custom_bypass` | — |
-| `show_modes`, `show_groups`, `show_sensors`, `show_watch`, `show_hub`, `show_events` | Afficher les sections | `true` |
+| `notify` | Appareils du bouton « Prévenir » (actions `notify.…`) | — |
+| `alert_automation` | Automatisation du bouton « Urgence » | — |
+| `show_modes`, `show_alerts`, `show_groups`, `show_sensors`, `show_watch`, `show_hub`, `show_events` | Afficher les sections | `true` |
 | `max_events`, `event_days` | Événements affichés (20 au plus), jours d'historique lus (30 au plus) | `5`, `7` |
 | `theme` | `v2` (bleu nuit), `auto` (clair si Home Assistant est en clair), `ha` (thème de Home Assistant) | `v2` |
 | `language` | `auto`, `fr` ou `en` | `auto` |
 | `text_size` | Taille du texte en % | `100` |
+
+## Alertes sur téléphone, tablette et par SMS
+
+Une carte ne fonctionne que lorsqu'elle est affichée. Les alertes automatiques viennent donc d'une **automatisation** de Home Assistant, fournie prête à importer :
+
+[![Importer l'automatisation](https://my.home-assistant.io/badges/blueprint_import.svg)](https://my.home-assistant.io/redirect/blueprint_import/?blueprint_url=https%3A%2F%2Fgithub.com%2FMarlboro62%2Falarme-card%2Fblob%2Fmain%2Fblueprints%2Fautomation%2Falarme_alertes.yaml)
+
+1. Importez le modèle, créez l'automatisation, puis choisissez l'alarme et les appareils qui ont l'application Home Assistant.
+2. Avec un modem 3G/4G, indiquez son action SMS (par exemple `notify.huawei_lte`) et les numéros à prévenir.
+3. Dans la carte, choisissez cette automatisation et les appareils à prévenir :
+
+```yaml
+notify:
+  - notify.mobile_app_mon_telephone
+alert_automation: automation.alertes_alarme
+```
+
+| Alerte | Quand | Envoi |
+| --- | --- | --- |
+| **Urgente** | Alarme déclenchée, fumée, gaz ou fuite (détecteurs choisis), bouton « Urgence » | Notification qui sonne même en silencieux, et SMS si le modem est réglé |
+| **Normale** | Alarme injoignable depuis 5 minutes ; armement et désarmement (au choix) | Notification simple |
+| **Bouton « Prévenir »** | À la demande | État de l'alarme et ouvertures, aux appareils de `notify` |
+
+- Les deux boutons demandent **deux appuis**. « Urgence » n'arme et ne désarme jamais l'alarme.
+- **SMS** : il faut un modem ou un routeur à carte SIM que Home Assistant sait utiliser, comme [Huawei LTE](https://www.home-assistant.io/integrations/huawei_lte/) ou [Netgear LTE](https://www.home-assistant.io/integrations/netgear_lte/). La carte SIM de la centrale Ajax ne peut pas servir à cela.
+- **Coupure de courant** : Home Assistant et le modem doivent être sur onduleur pour que le SMS parte. Sans Internet, les notifications n'arrivent pas hors de chez vous, mais le SMS peut partir.
+- Sur iPhone, autorisez les **alertes critiques** pour l'application Home Assistant.
+- **Faites un essai** après le réglage, puis de temps en temps : la carte confirme que l'alerte est lancée, pas qu'elle est reçue. Le bouton « Urgence » envoie de vraies alertes, SMS compris.
+
+> Ces alertes complètent celles de l'alarme, elles ne remplacent ni l'application Ajax ni une télésurveillance.
 
 ## Bon à savoir
 
