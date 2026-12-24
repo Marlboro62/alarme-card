@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Carte Alarme · démo</title>
+<meta name="description" content="Démonstration de la Carte Alarme pour Home Assistant avec des données fictives.">
+<style>
+  :root {
+    --bg: #0f1724; --panel: #172133; --line: #2a3850; --text: #e7edf5; --muted: #8fa0b8; --accent2: #1d93e3; --btn: #1e2a3f; --btn-on: #2b3d5c;
+    --card-background-color: #1c1c1c; --primary-text-color: #e1e1e1; --secondary-text-color: #9b9b9b; --divider-color: rgba(225, 225, 225, .12);
+    color-scheme: dark;
+  }
+  :root[data-page="light"] {
+    --bg: #eef2f7; --panel: #ffffff; --line: #d6dde8; --text: #1b2433; --muted: #5b6b82; --accent2: #1673b8; --btn: #f2f5f9; --btn-on: #dde7f5;
+    --card-background-color: #ffffff; --primary-text-color: #212121; --secondary-text-color: #727272; --divider-color: rgba(0, 0, 0, .12);
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--accent2); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 28px 16px 48px; }
+  h1 { font-size: 1.5rem; margin: 0; } .lead { margin: 2px 0 22px; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: minmax(0, 1fr); } .stage { order: -1; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+  h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+  .ctl { margin-bottom: 14px; font-size: .85rem; } .ctl:last-child { margin: 0; }
+  .seg { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .seg button { font: inherit; font-size: .82rem; padding: 5px 11px; border-radius: 999px; cursor: pointer; border: 1px solid var(--line); background: var(--btn); color: var(--text); }
+  .seg button[aria-pressed="true"] { background: var(--btn-on); border-color: var(--accent2); font-weight: 600; }
+  .stage { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  #frame { width: 100%; max-width: 440px; margin: 0 auto; } #frame[data-width="large"] { max-width: 700px; }
+  .hint { font-size: .82rem; color: var(--muted); margin: 0; text-align: center; }
+  pre { margin: 0; padding: 12px; border-radius: 10px; background: var(--bg); border: 1px solid var(--line); font: 13px/1.5 ui-monospace, Consolas, monospace; overflow-x: auto; }
+  details summary { cursor: pointer; font-weight: 600; } details .hint { text-align: left; margin: 8px 0 12px; }
+  #toast { min-height: 1.4em; text-align: center; font-size: .84rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Carte Alarme</h1>
+  <p class="lead">La vraie carte avec des données fictives, sans Home Assistant ni alarme · <a href="https://github.com/Marlboro62/alarme-card">Dépôt GitHub</a></p>
+  <div class="grid">
+    <aside class="panel" aria-label="Réglages de la démo">
+      <h2>Situation simulée</h2>
+      <div class="ctl">État de l'alarme<div class="seg" data-key="state">
+        <button data-v="disarmed">Désarmée</button><button data-v="armed_away">Armée</button><button data-v="arming">Armement en cours</button><button data-v="pending">Entrée</button><button data-v="triggered">Déclenchée</button><button data-v="unavailable">Indisponible</button></div></div>
+      <div class="ctl">Alarme<div class="seg" data-key="system">
+        <button data-v="ajax">Ajax (Aegis)</button><button data-v="alarmo">Alarmo</button></div></div>
+      <div class="ctl">Code (fictif : 1234)<div class="seg" data-key="code">
+        <button data-v="none">Sans code</button><button data-v="number">Chiffres</button><button data-v="text">Texte</button></div></div>
+      <div class="ctl">Détecteurs<div class="seg" data-key="sensors">
+        <button data-v="ok">Tout va bien</button><button data-v="open">Fenêtre ouverte, pile faible</button><button data-v="smoke">Fumée</button><button data-v="cut">Coupure, hors ligne</button></div></div>
+      <h2 style="margin-top:18px">Affichage</h2>
+      <div class="ctl">Page<div class="seg" data-key="page"><button data-v="dark">Sombre</button><button data-v="light">Clair</button></div></div>
+      <div class="ctl">Couleurs (<code>theme</code>)<div class="seg" data-key="theme"><button data-v="v2">MyElectricalData</button><button data-v="auto">Automatique</button><button data-v="ha">Thème Home Assistant</button></div></div>
+      <div class="ctl">Langue<div class="seg" data-key="lang"><button data-v="fr">Français</button><button data-v="en">English</button></div></div>
+      <div class="ctl">Largeur<div class="seg" data-key="width"><button data-v="mobile">Téléphone</button><button data-v="large">Tablette / PC</button></div></div>
+    </aside>
+    <main class="stage">
+      <div id="frame"></div>
+      <div id="toast" role="status"></div>
+      <p class="hint">Les boutons réagissent comme dans Home Assistant, mais tout reste dans cette page : aucune alarme n'est commandée.</p>
+      <section class="panel"><h2>Configuration</h2><pre id="yaml"></pre></section>
+      <details class="panel"><summary>Éditeur visuel (aperçu simplifié)</summary><p class="hint">Dans Home Assistant, les champs ont leurs vrais sélecteurs d'entités et d'icônes.</p><div id="editor"></div></details>
+    </main>
+  </div>
+</div>
+<script src="../alarme-card.js"></script>
+<script>
+(() => {
+  "use strict";
+  const define = (n, c) => customElements.get(n) || customElements.define(n, c);
+  // Remplaçants des éléments fournis par Home Assistant
+  define("ha-card", class extends HTMLElement { constructor() { super(); this.attachShadow({ mode: "open" }).innerHTML = "<style>:host{display:block}</style><slot></slot>"; } });
+  define("ha-icon", class extends HTMLElement {
+    static get observedAttributes() { return ["icon"]; }
+    connectedCallback() { this._draw(); } attributeChangedCallback() { this._draw(); }
+    _draw() {
+      const url = `https://cdn.jsdelivr.net/npm/@mdi/svg@7.4.47/svg/${(this.getAttribute("icon") || "").replace(/^mdi:/, "")}.svg`;
+      this.style.cssText = `display:inline-block;width:var(--mdc-icon-size,24px);height:var(--mdc-icon-size,24px);background:currentColor;-webkit-mask:url(${url}) center/contain no-repeat;mask:url(${url}) center/contain no-repeat;`;
+    }
+  });
+  define("ha-form", class extends HTMLElement {
+    set schema(s) { this._s = s; this._draw(); } set data(d) { this._d = d; this._draw(); } get data() { return this._d; }
+    _draw() {
+      if (!this._s || !this._d || this.contains(document.activeElement)) return;
+      this.replaceChildren(...this._s.map((f) => {
+        const [type, o] = Object.entries(f.selector)[0], v = this._d[f.name], row = document.createElement("label");
+        row.style.cssText = "display:flex;justify-content:space-between;gap:12px;align-items:center;padding:5px 0;font-size:.85rem";
+        const multi = o.multiple, input = document.createElement(type === "select" && !multi ? "select" : "input");
+        input.name = f.name;
+        if (type === "boolean") { input.type = "checkbox"; input.checked = Boolean(v); }
+        else if (type === "select" && !multi) { for (const x of o.options) input.add(new Option(x.label, x.value)); input.value = v; }
+        else { if (type === "number") input.type = "number"; input.value = Array.isArray(v) ? v.join(", ") : v ?? ""; input.style.maxWidth = "50%"; }
+        input.onchange = () => {
+          const value = type === "boolean" ? input.checked : type === "number" ? Number(input.value) : multi ? input.value.split(",").map((x) => x.trim()).filter(Boolean) : input.value;
+          this.dispatchEvent(new CustomEvent("value-changed", { detail: { value: { ...this._d, [f.name]: value } } }));
+        };
+        row.append(this.computeLabel(f), input);
+        return row;
+      }));
+    }
+  });
+
+  const defaults = { state: "disarmed", system: "ajax", code: "none", sensors: "open", page: "dark", theme: "v2", lang: "fr", width: "mobile" };
+  let ui = { ...defaults }, extra = {}, timer;
+  const MIN = 60000, now = () => Date.now(), iso = (t) => new Date(t).toISOString();
+  let since = now() - 120 * MIN, by = "Camille", log = [];
+  const calls = []; // appels simulés, sans le code
+  const PANEL = { ajax: "alarm_control_panel.maison_exemple", alarmo: "alarm_control_panel.alarmo" };
+  const toast = (t) => { document.getElementById("toast").textContent = t; };
+
+  const resetLog = () => {
+    log = [{ t: now() - 27 * 60 * MIN, type: "arm_night", who: "Alex" }, { t: now() - 19 * 60 * MIN, type: "disarm_night", who: "Alex" }, { t: now() - 9 * 60 * MIN, type: "arm", who: "Camille" }, { t: now() - 120 * MIN, type: "disarm", who: "Camille" }];
+    if (ui.state !== "disarmed") log.push({ t: now() - 35 * MIN, type: "arm", who: "Camille" });
+    if (ui.state === "triggered") log.push({ t: now() - MIN, type: "alarm", who: "Porte d'entrée", room: "Entrée" });
+    if (ui.sensors === "smoke") log.push({ t: now() - 2 * MIN, type: "fire", who: "Détecteur de fumée", room: "Cuisine" });
+  };
+  const enter = (state, who) => {
+    ui.state = state; by = who ?? "Camille"; since = now();
+    clearTimeout(timer);
+    if (state === "arming") timer = setTimeout(() => { enter("armed_away"); render(); }, 30000);
+    if (state === "pending") timer = setTimeout(() => { enter("triggered", ""); log.push({ t: now(), type: "alarm", who: "Porte d'entrée", room: "Entrée" }); render(); }, 30000);
+  };
+
+  const hass = () => {
+    const states = {}, entities = {}, devices = {}, ajax = ui.system === "ajax", platform = ajax ? "aegis_ajax" : "zha";
+    const hub = ajax ? "hub" : "alarmo";
+    devices[hub] = { id: hub, name: ajax ? "Centrale" : "Alarmo" };
+    const add = (id, state, attributes = {}, device_id, p = platform, key, ago = 40 * MIN) => {
+      states[id] = { entity_id: id, state: String(state), attributes, last_changed: iso(now() - ago) };
+      entities[id] = { entity_id: id, platform: p, device_id, translation_key: key };
+    };
+    const s = ui.state, burglar = s === "triggered" || s === "pending", dead = s === "unavailable";
+    const attrs = { friendly_name: ajax ? "Maison exemple" : "Alarmo", supported_features: ajax ? 7 : 39, code_format: ui.code === "none" ? null : ui.code, code_arm_required: ui.code !== "none", changed_by: s === "triggered" ? null : by };
+    if (ajax) Object.assign(attrs, { malfunctions: ui.sensors === "cut" ? 1 : 0, connection_status: "ONLINE", delay_ends_at: s === "arming" || s === "pending" ? iso(since + 30000) : null });
+    else Object.assign(attrs, { delay: s === "arming" || s === "pending" ? 30 : null, open_sensors: s === "triggered" ? { "binary_sensor.porte_entree": "on" } : null });
+    add(PANEL[ui.system], s, dead ? { friendly_name: attrs.friendly_name, supported_features: attrs.supported_features } : attrs, hub, ajax ? "aegis_ajax" : "alarmo");
+    states[PANEL[ui.system]].last_changed = iso(since);
+    const sensor = (slug, name, dc, on, pile, off, ago) => {
+      devices[slug] = { id: slug, name, via_device_id: ajax ? hub : null };
+      const x = dead && ajax ? "unavailable" : off ? "unavailable" : on ? "on" : "off";
+      add(`binary_sensor.${slug}`, x, { device_class: dc, friendly_name: name }, slug, platform, undefined, ago);
+      add(`sensor.${slug}_pile`, x === "unavailable" ? x : pile, { device_class: "battery", unit_of_measurement: "%", friendly_name: `${name} Pile` }, slug);
+    };
+    sensor("porte_entree", "Porte d'entrée", "door", burglar, 88, false, MIN);
+    sensor("fenetre_cuisine", "Fenêtre cuisine", "window", ui.sensors === "open", 71);
+    sensor("porte_garage", "Porte du garage", "garage_door", false, ui.sensors === "open" ? 12 : 64);
+    sensor("mouvement_entree", "Mouvement entrée", "motion", s === "triggered", 93, false, MIN / 2);
+    sensor("mouvement_salon", "Mouvement salon", "motion", false, 90, ui.sensors === "cut");
+    sensor("fumee_cuisine", "Détecteur de fumée", "smoke", ui.sensors === "smoke", 97);
+    sensor("fuite_cave", "Fuite cave", "moisture", false, 85);
+    if (ajax) {
+      add("binary_sensor.porte_entree_sabotage", dead ? "unavailable" : "off", { device_class: "tamper", friendly_name: "Porte d'entrée Sabotage" }, "porte_entree");
+      add("binary_sensor.centrale_secteur", dead ? "unavailable" : ui.sensors === "cut" ? "off" : "on", { device_class: "plug", friendly_name: "Centrale Secteur" }, hub, platform, "mains_power");
+      add("binary_sensor.centrale_ethernet", dead ? "unavailable" : ui.sensors === "cut" ? "off" : "on", { device_class: "connectivity", friendly_name: "Centrale Ethernet" }, hub, platform, "ethernet");
+      add("binary_sensor.centrale_cellulaire", dead ? "unavailable" : "on", { device_class: "connectivity", friendly_name: "Centrale Réseau mobile" }, hub, platform, "gsm");
+      const e = log.filter((x) => x.t <= now()).sort((a, b) => b.t - a.t)[0];
+      add("event.centrale_securite", iso(e.t), { event_types: ["arm", "disarm", "alarm"], event_type: e.type, friendly_name: "Centrale Événement" }, hub);
+    }
+    return {
+      states, entities, devices, connected: true, themes: { darkMode: ui.page === "dark" }, locale: { language: ui.lang },
+      callWS: async (msg) => {
+        if (msg.type === "config/entity_registry/get") return { options: {} };
+        const h = (t, st, a) => ({ s: st, a, lu: t / 1000 }), sorted = [...log].sort((a, b) => a.t - b.t);
+        const as = { arm: "armed_away", arm_night: "armed_night", disarm: "disarmed", disarm_night: "disarmed", alarm: "triggered" };
+        const rows = sorted.filter((x) => as[x.type]).map((x) => h(x.t, as[x.type], { changed_by: x.type === "alarm" ? null : x.who }));
+        if (dead) rows.push(h(since, "unavailable", {}));
+        return { [PANEL[ui.system]]: rows, "event.centrale_securite": sorted.map((x) => h(x.t, iso(x.t), { event_type: x.type, device_name: x.who, room_name: x.room })) };
+      },
+      callService: async (domain, service, data) => {
+        calls.push({ domain, service, entity_id: data.entity_id, withCode: "code" in data });
+        const given = data.code;
+        await new Promise((r) => setTimeout(r, 250));
+        const disarm = service === "alarm_disarm";
+        if (ui.code !== "none" && given !== "1234") throw new Error("code invalide (démo)");
+        const target = service.replace("alarm_arm_", "armed_");
+        enter(disarm ? "disarmed" : target === "armed_away" ? "arming" : target);
+        log.push({ t: now(), type: disarm ? "disarm" : target === "armed_night" ? "arm_night" : "arm", who: "Camille" });
+        toast(`Simulation : ${domain}.${service}`);
+        render();
+      },
+    };
+  };
+
+  const config = () => ({ type: "custom:alarme-card", entity: PANEL[ui.system], ...(ui.system === "alarmo" ? { sensors: ["porte_entree", "fenetre_cuisine", "porte_garage", "mouvement_entree", "mouvement_salon", "fumee_cuisine", "fuite_cave"].map((x) => `binary_sensor.${x}`) } : {}), ...(ui.theme === "v2" ? {} : { theme: ui.theme }), ...extra });
+  const yaml = (c) => Object.entries(c).map(([k, v]) => (Array.isArray(v) ? `${k}:\n${v.map((x) => `  - ${x}`).join("\n")}` : `${k}: ${v}`)).join("\n");
+  const card = document.createElement("alarme-card"), editor = document.createElement("alarme-card-editor");
+  let shown = "";
+  function render() {
+    document.documentElement.dataset.page = ui.page;
+    document.getElementById("frame").dataset.width = ui.width;
+    document.querySelectorAll(".seg").forEach((g) => g.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === ui[g.dataset.key]))));
+    const c = config(), key = JSON.stringify(c), h = hass();
+    document.getElementById("yaml").textContent = yaml(c);
+    if (key !== shown) { card.setConfig(c); editor.setConfig(c); shown = key; }
+    card._histNext = 0; // la démo relit son historique fictif sans attendre
+    card.hass = h; editor.hass = h;
+  }
+  document.querySelectorAll(".seg").forEach((g) => g.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button"), k = g.dataset.key;
+    if (!b) return;
+    ui[k] = b.dataset.v;
+    toast("");
+    if (k === "state") {
+      enter(ui.state);
+      if (!["arming", "pending"].includes(ui.state)) since = now() - { disarmed: 120, armed_away: 35, triggered: 1, unavailable: 12 }[ui.state] * MIN;
+    }
+    if (["state", "sensors", "system"].includes(k)) resetLog();
+    render();
+  }));
+  editor.addEventListener("config-changed", (ev) => { const { type, entity, sensors, theme, ...rest } = ev.detail.config; ui.theme = theme || "v2"; extra = rest; render(); });
+  card.addEventListener("hass-more-info", (ev) => toast(`Home Assistant ouvrirait la fiche de ${ev.detail.entityId}`));
+  resetLog();
+  render();
+  document.getElementById("frame").append(card);
+  document.getElementById("editor").append(editor);
+  window.demo = { card, editor, calls };
+})();
+</script>
+</body>
+</html>
