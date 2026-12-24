@@ -58,6 +58,14 @@ Elle fonctionne avec tout panneau `alarm_control_panel` de Home Assistant : **Aj
 
 ## Installation
 
+### Avec HACS
+
+1. **HACS** › menu ⋮ › **Dépôts personnalisés** : adresse `https://github.com/Marlboro62/alarme-card`, catégorie **Tableau de bord**.
+2. Installez **Carte Alarme**, puis rechargez la page (**Ctrl+F5**).
+3. Ajoutez la **Carte Alarme** à un tableau de bord.
+
+### Manuellement
+
 1. Copiez `alarme-card.js` dans `/config/www/`.
 2. **Paramètres › Tableaux de bord › Ressources** : ajoutez `/local/alarme-card.js`, type **Module JavaScript**.
 3. Rechargez la page (**Ctrl+F5**), puis ajoutez la **Carte Alarme** à un tableau de bord.
