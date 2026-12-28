@@ -155,7 +155,12 @@
     sensor("fumee_cuisine", "Détecteur de fumée", "smoke", ui.sensors === "smoke", 97);
     sensor("fuite_cave", "Fuite cave", "moisture", false, 85);
     if (ajax) {
-      add("binary_sensor.porte_entree_sabotage", dead ? "unavailable" : "off", { device_class: "tamper", friendly_name: "Porte d'entrée Sabotage" }, "porte_entree");
+      // comme avec Aegis : plusieurs alertes par détecteur d'ouverture
+      for (const [slug, name] of [["porte_entree", "Porte d'entrée"], ["fenetre_cuisine", "Fenêtre cuisine"], ["porte_garage", "Porte du garage"]]) {
+        for (const [key, dc, label] of [["ext_alert", "safety", "Alerte contact externe"], ["vibration", "vibration", "Vibration"], ["tilt", "tamper", "Inclinaison"], ["tamper", "tamper", "Sabotage du boîtier"]]) {
+          add(`binary_sensor.${slug}_${key}`, dead ? "unavailable" : s === "triggered" && slug === "porte_entree" && key === "vibration" ? "on" : "off", { device_class: dc, friendly_name: `${name} ${label}` }, slug, platform, key, MIN);
+        }
+      }
       add("binary_sensor.centrale_secteur", dead ? "unavailable" : ui.sensors === "cut" ? "off" : "on", { device_class: "plug", friendly_name: "Centrale Secteur" }, hub, platform, "mains_power");
       add("binary_sensor.centrale_ethernet", dead ? "unavailable" : ui.sensors === "cut" ? "off" : "on", { device_class: "connectivity", friendly_name: "Centrale Ethernet" }, hub, platform, "ethernet");
       add("binary_sensor.centrale_cellulaire", dead ? "unavailable" : "on", { device_class: "connectivity", friendly_name: "Centrale Réseau mobile" }, hub, platform, "gsm");

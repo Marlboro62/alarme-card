@@ -46,7 +46,7 @@ Elle fonctionne avec tout panneau `alarm_control_panel` de Home Assistant : **Aj
 - **État** : désarmée, armée (absent, présent, nuit, vacances, personnalisé), armement en cours, entrée détectée, déclenchée ou indisponible, avec depuis quand et par qui si l'intégration le fournit.
 - **Compte à rebours** de sortie et d'entrée, si l'intégration donne sa durée (Aegis avec l'option « Show exit / entry delays as panel states », Alarmo).
 - **Boutons d'armement** : seulement les modes acceptés par l'alarme.
-- **Détecteurs** : ouvertures, mouvement, fumée / gaz / eau, chocs, sabotage. Un clic sur une case donne la liste.
+- **Détecteurs** : ouvertures, mouvement, fumée / gaz / eau, chocs et alertes (vibration, inclinaison, contact externe), sabotage. Un clic sur une case donne la liste.
 - **À surveiller** : ce qui est ouvert ou en alerte, les défauts, les détecteurs hors ligne, les piles faibles et les coupures de courant.
 - **Centrale** : secteur et liaisons réseau. **Groupes** : état de chaque groupe Ajax.
 - **Alertes** (facultatif) : boutons « Prévenir » et « Urgence », et état des alertes automatiques.

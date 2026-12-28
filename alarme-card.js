@@ -15,7 +15,7 @@
  * © 2026 Marlboro62.
  */
 (() => {
-const CARD_VERSION = "0.2.0";
+const CARD_VERSION = "0.2.1";
 
 /* ---------------------------------------------------------------- textes */
 
@@ -33,16 +33,16 @@ const TEXT = {
     by: "par {name}", now: "à l'instant", leave: "Sortez : il reste {n} s", enter: "Désarmez : il reste {n} s", leave0: "Sortez maintenant", enter0: "Désarmez maintenant",
     last: "Dernier état connu : {state}", unknown: "L'état réel de l'alarme est inconnu", missing: "Panneau d'alarme introuvable : {id}", choose: "Choisissez un panneau d'alarme dans l'éditeur de la carte.",
     sensors: "Détecteurs", watch: "À surveiller", hub: "Centrale", events: "Derniers événements", groups: "Groupes",
-    g_opening: "Ouvertures", g_motion: "Mouvement", g_danger: "Fumée, gaz, eau", g_shock: "Vitres, chocs", g_tamper: "Sabotage",
+    g_opening: "Ouvertures", g_motion: "Mouvement", g_danger: "Fumée, gaz, eau", g_shock: "Chocs, alertes", g_tamper: "Sabotage",
     calm_opening: "fermées", calm_motion: "calme", calm_danger: "rien", calm_shock: "rien", calm_tamper: "aucun",
     act_opening: "{n} ouverte(s)", act_motion: "{n} actif(s)", act_danger: "{n} alerte(s)", act_shock: "{n} alerte(s)", act_tamper: "{n} alerte(s)",
     offline_n: "{n} hors ligne", offline: "Hors ligne", offline_many: "{n} détecteurs hors ligne",
     c_open: "Ouvert", c_closed: "Fermé", c_motion: "Mouvement", c_smoke: "Fumée", c_gas: "Gaz", c_carbon_monoxide: "Monoxyde de carbone", c_moisture: "Fuite d'eau", c_heat: "Chaleur anormale",
-    c_shock: "Choc ou bris de vitre", c_tamper: "Sabotage", c_problem: "Défaut", c_calm: "Rien à signaler",
+    c_shock: "Alerte", c_vibration: "Vibration", c_tilt: "Inclinaison", c_glass_break: "Bris de vitre", c_ext_alert: "Contact externe", c_wire_input_alert: "Entrée filaire", c_fire_alarm: "Incendie", c_lid: "Couvercle ouvert", c_drilling: "Perçage du boîtier", c_anti_mask: "Détecteur masqué", c_tamper: "Sabotage", c_problem: "Défaut", c_calm: "Rien à signaler",
     battery: "Pile faible", mains_off: "Sur batterie : coupure de courant", mains: "Secteur", malfunctions: "La centrale signale {n} défaut(s)",
     all_good: "Rien à signaler", more: "et {n} de plus", none: "Aucun détecteur lié à cette alarme : choisissez-les dans l'éditeur de la carte.",
     no_events: "Aucun événement sur {n} jours", events_error: "Historique indisponible", loading: "Lecture de l'historique…", restored: "rétabli",
-    e_alarm: "Alarme intrusion", e_panic: "Bouton panique", e_fire: "Incendie", e_co_alarm: "Monoxyde de carbone", e_flood: "Fuite d'eau", e_glass_break: "Bris de vitre", e_tamper: "Sabotage",
+    e_alarm: "Alarme intrusion", e_panic: "Bouton panique", e_fire: "Incendie", e_co_alarm: "Monoxyde de carbone", e_flood: "Fuite d'eau", e_glass_break: "Bris de vitre", e_tilt: "Inclinaison", e_vibration: "Vibration", e_tamper: "Sabotage",
     e_malfunction: "Défaut", e_battery_low: "Pile faible", e_connection_lost: "Connexion perdue", e_arm: "Armée", e_arm_night: "Armée (nuit)", e_disarm: "Désarmée", e_disarm_night: "Mode nuit désactivé",
     e_arm_failed: "Armement refusé", e_door_open: "Ouverture", e_motion: "Mouvement", e_doorbell_pressed: "Sonnette",
     alerts: "Alertes", a_notify: "Prévenir", a_urgent: "Urgence", confirm_notify: "Appuyez encore pour envoyer l'état de l'alarme à {n} appareil(s).", confirm_urgent: "Appuyez encore pour lancer l'alerte urgente.",
@@ -63,16 +63,16 @@ const TEXT = {
     by: "by {name}", now: "just now", leave: "Leave now: {n} s left", enter: "Disarm now: {n} s left", leave0: "Leave now", enter0: "Disarm now",
     last: "Last known state: {state}", unknown: "The real state of the alarm is unknown", missing: "Alarm panel not found: {id}", choose: "Choose an alarm panel in the card editor.",
     sensors: "Sensors", watch: "Needs attention", hub: "Hub", events: "Latest events", groups: "Groups",
-    g_opening: "Openings", g_motion: "Motion", g_danger: "Smoke, gas, water", g_shock: "Glass, shocks", g_tamper: "Tamper",
+    g_opening: "Openings", g_motion: "Motion", g_danger: "Smoke, gas, water", g_shock: "Shocks, alerts", g_tamper: "Tamper",
     calm_opening: "closed", calm_motion: "quiet", calm_danger: "none", calm_shock: "none", calm_tamper: "none",
     act_opening: "{n} open", act_motion: "{n} active", act_danger: "{n} alert(s)", act_shock: "{n} alert(s)", act_tamper: "{n} alert(s)",
     offline_n: "{n} offline", offline: "Offline", offline_many: "{n} sensors offline",
     c_open: "Open", c_closed: "Closed", c_motion: "Motion", c_smoke: "Smoke", c_gas: "Gas", c_carbon_monoxide: "Carbon monoxide", c_moisture: "Water leak", c_heat: "Abnormal heat",
-    c_shock: "Shock or glass break", c_tamper: "Tamper", c_problem: "Problem", c_calm: "All clear",
+    c_shock: "Alert", c_vibration: "Vibration", c_tilt: "Tilt", c_glass_break: "Glass break", c_ext_alert: "External contact", c_wire_input_alert: "Wired input", c_fire_alarm: "Fire", c_lid: "Lid open", c_drilling: "Case drilling", c_anti_mask: "Sensor masked", c_tamper: "Tamper", c_problem: "Problem", c_calm: "All clear",
     battery: "Low battery", mains_off: "On battery: power outage", mains: "Mains power", malfunctions: "The hub reports {n} malfunction(s)",
     all_good: "All clear", more: "and {n} more", none: "No sensor linked to this alarm: choose them in the card editor.",
     no_events: "No event in {n} days", events_error: "History unavailable", loading: "Reading the history…", restored: "restored",
-    e_alarm: "Intrusion alarm", e_panic: "Panic button", e_fire: "Fire", e_co_alarm: "Carbon monoxide", e_flood: "Water leak", e_glass_break: "Glass break", e_tamper: "Tamper",
+    e_alarm: "Intrusion alarm", e_panic: "Panic button", e_fire: "Fire", e_co_alarm: "Carbon monoxide", e_flood: "Water leak", e_glass_break: "Glass break", e_tilt: "Tilt", e_vibration: "Vibration", e_tamper: "Tamper",
     e_malfunction: "Malfunction", e_battery_low: "Low battery", e_connection_lost: "Connection lost", e_arm: "Armed", e_arm_night: "Armed (night)", e_disarm: "Disarmed", e_disarm_night: "Night mode off",
     e_arm_failed: "Arming refused", e_door_open: "Opening", e_motion: "Motion", e_doorbell_pressed: "Doorbell",
     alerts: "Alerts", a_notify: "Notify", a_urgent: "Emergency", confirm_notify: "Press again to send the alarm state to {n} device(s).", confirm_urgent: "Press again to start the emergency alert.",
@@ -114,15 +114,17 @@ const GROUPS = {
   opening: { icon: "mdi:door", on: "mdi:door-open", classes: ["door", "window", "garage_door", "opening"] },
   motion: { icon: "mdi:motion-sensor", on: "mdi:motion-sensor", classes: ["motion", "occupancy", "presence"] },
   danger: { icon: "mdi:fire", on: "mdi:fire-alert", classes: ["smoke", "gas", "carbon_monoxide", "moisture", "heat"] },
-  shock: { icon: "mdi:window-closed-variant", on: "mdi:window-shutter-alert", classes: ["safety", "vibration"] },
+  shock: { icon: "mdi:vibrate", on: "mdi:alert-octagon", classes: ["safety", "vibration"] },
   tamper: { icon: "mdi:shield-check-outline", on: "mdi:shield-alert", classes: ["tamper"] },
 };
 const groupOfClass = (dc) => Object.keys(GROUPS).find((g) => GROUPS[g].classes.includes(dc));
+/** Aegis (Ajax) range l'incendie dans « safety » et l'inclinaison dans « tamper » : sa translation_key dit ce que c'est vraiment. */
+const AEGIS_GROUP = { fire_alarm: "danger", tilt: "shock", vibration: "shock", glass_break: "shock", ext_alert: "shock", wire_input_alert: "shock", lid: "tamper", drilling: "tamper", anti_mask: "tamper" };
 /** Plateformes partagées par des appareils sans rapport : jamais « tous les détecteurs de l'intégration ». */
 const SHARED_PLATFORMS = new Set(["mqtt", "template", "manual", "manual_mqtt", "group", "demo", "zha", "zwave_js", "matter", "esphome", "homekit_controller", "alarmo", "tuya", "smartthings"]);
 
 const EVENT_LOOK = {
-  alarm: ["mdi:shield-alert", "bad"], panic: ["mdi:alarm-light", "bad"], fire: ["mdi:fire", "bad"], co_alarm: ["mdi:molecule-co", "bad"], flood: ["mdi:water-alert", "bad"], glass_break: ["mdi:window-shutter-alert", "bad"],
+  alarm: ["mdi:shield-alert", "bad"], panic: ["mdi:alarm-light", "bad"], fire: ["mdi:fire", "bad"], co_alarm: ["mdi:molecule-co", "bad"], flood: ["mdi:water-alert", "bad"], glass_break: ["mdi:window-shutter-alert", "bad"], tilt: ["mdi:angle-acute", "warn"], vibration: ["mdi:vibrate", "warn"],
   tamper: ["mdi:shield-alert", "warn"], malfunction: ["mdi:alert", "warn"], battery_low: ["mdi:battery-alert", "warn"], connection_lost: ["mdi:lan-disconnect", "warn"], arm_failed: ["mdi:shield-alert-outline", "warn"],
   arm: ["mdi:shield-lock", "ok"], arm_night: ["mdi:shield-moon", "ok"], disarm: ["mdi:shield-off-outline", "idle"], disarm_night: ["mdi:shield-off-outline", "idle"],
   door_open: ["mdi:door-open", "idle"], motion: ["mdi:motion-sensor", "idle"], doorbell_pressed: ["mdi:doorbell", "idle"],
@@ -508,6 +510,24 @@ class AlarmeCard extends HTMLElement {
     return st?.attributes?.friendly_name || id;
   }
 
+  /** Nature précise d'une entité Aegis (clé d'AEGIS_GROUP), sinon undefined. */
+  _kind(id) {
+    const ent = this._hass.entities?.[id];
+    return ent?.platform === "aegis_ajax" && Object.hasOwn(AEGIS_GROUP, ent.translation_key || "") ? ent.translation_key : undefined;
+  }
+
+  _group(id) { return AEGIS_GROUP[this._kind(id)] || groupOfClass(this._hass.states[id]?.attributes?.device_class); }
+
+  /** Regroupe par appareil : un détecteur Ajax a plusieurs entités de la même famille, toutes à son nom. */
+  _units(ids) {
+    const out = new Map();
+    for (const id of ids) {
+      const ent = this._hass.entities?.[id], key = (ent?.platform === "aegis_ajax" && ent.device_id) || id;
+      out.set(key, [...(out.get(key) || []), id]);
+    }
+    return [...out.values()];
+  }
+
   /** Détecteurs, entités de la centrale, piles et groupes liés au panneau (refait si le registre ou la configuration change). */
   _resolve() {
     const h = this._hass, c = this._config;
@@ -526,7 +546,7 @@ class AlarmeCard extends HTMLElement {
     else {
       const binary = all.filter((id) => id.startsWith("binary_sensor.") && visible(id));
       sensors = binary.filter(linked);
-      const useful = (id) => groupOfClass(h.states[id].attributes?.device_class);
+      const useful = (id) => this._group(id);
       if (!sensors.some(useful) && panel.platform && !SHARED_PLATFORMS.has(panel.platform)) sensors = binary.filter((id) => ents[id]?.platform === panel.platform);
       // Panneau d'un groupe Ajax : seulement les appareils de ce groupe (et la centrale)
       if (asList(members).length) {
@@ -537,7 +557,7 @@ class AlarmeCard extends HTMLElement {
     const groups = Object.fromEntries(Object.keys(GROUPS).map((g) => [g, []]));
     const problems = [], links = [];
     const add = (id) => {
-      const dc = h.states[id].attributes?.device_class, g = groupOfClass(dc);
+      const dc = h.states[id].attributes?.device_class, g = this._group(id);
       if (g) groups[g].push(id);
       else if (dc === "problem") problems.push(id);
       else if (["connectivity", "plug", "power"].includes(dc)) links.push(id);
@@ -735,9 +755,10 @@ class AlarmeCard extends HTMLElement {
   }
 
   _label(id) {
-    const st = this._hass.states[id], dc = st.attributes?.device_class, g = groupOfClass(dc);
+    const st = this._hass.states[id], dc = st.attributes?.device_class, g = this._group(id), kind = this._kind(id);
     if (isDead(st)) return this._t("offline");
     if (st.state !== "on") return this._t(g === "opening" ? "c_closed" : "c_calm");
+    if (kind || dc === "vibration") return this._t(`c_${kind || dc}`);
     return this._t(g === "opening" ? "c_open" : g === "motion" ? "c_motion" : g === "danger" ? `c_${dc}` : g === "shock" ? "c_shock" : g === "tamper" ? "c_tamper" : "c_problem");
   }
 
@@ -747,7 +768,7 @@ class AlarmeCard extends HTMLElement {
     const { groups } = this._resolve(), shown = Object.keys(GROUPS).filter((g) => groups[g].length);
     if (!shown.length) return this._section("mdi:access-point", this._t("sensors"), `<div class="hint">${esc(this._t("none"))}</div>`);
     const tiles = shown.map((g) => {
-      const on = this._active(groups[g]).length, dead = groups[g].filter((id) => isDead(this._hass.states[id])).length;
+      const on = this._units(this._active(groups[g])).length, dead = this._units(groups[g].filter((id) => isDead(this._hass.states[id]))).length;
       // un mouvement est normal quand l'alarme est désarmée
       const tone = on ? (g === "motion" && state === "disarmed" ? "idle" : this._toneFor(g, state)) : dead ? "warn" : "ok";
       const text = on ? this._t(`act_${g}`, { n: on }) : dead ? this._t("offline_n", { n: dead }) : this._t(`calm_${g}`);
@@ -755,9 +776,12 @@ class AlarmeCard extends HTMLElement {
     }).join("");
     const g = shown.includes(this._open) ? this._open : null;
     const rank = (id) => { const s = this._hass.states[id]; return s?.state === "on" ? 0 : isDead(s) ? 1 : 2; };
-    const list = g ? `<div class="list">${[...groups[g]].sort((a, b) => rank(a) - rank(b) || this._name(a).localeCompare(this._name(b))).map((id) => {
-      const s = this._hass.states[id], on = s?.state === "on";
-      return this._row(on ? this._toneFor(g, state) : isDead(s) ? "warn" : "ok", on ? GROUPS[g].on : GROUPS[g].icon, this._name(id), this._label(id), id, `s-${id}`);
+    // une ligne par détecteur : ses alertes actives, sinon son état
+    const units = g ? this._units([...groups[g]].sort((a, b) => rank(a) - rank(b) || this._name(a).localeCompare(this._name(b)))) : [];
+    const list = g ? `<div class="list">${units.map((ids) => {
+      const id = ids[0], s = this._hass.states[id], on = s?.state === "on"; // trié : l'entité active d'abord
+      const label = on ? [...new Set(this._active(ids).map((x) => this._label(x)))].join(", ") : this._label(id);
+      return this._row(on ? this._toneFor(g, state) : isDead(s) ? "warn" : "ok", on ? GROUPS[g].on : GROUPS[g].icon, this._name(id), label, id, `s-${id}`);
     }).join("")}</div>` : "";
     return this._section("mdi:access-point", this._t("sensors"), `<div class="tiles">${tiles}</div>${list}`);
   }
