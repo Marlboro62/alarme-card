@@ -32,6 +32,8 @@
 
 # Carte Alarme
 
+[![Release](https://img.shields.io/github/v/release/Marlboro62/alarme-card)](https://github.com/Marlboro62/alarme-card/releases)
+[![Marketplace Default](https://img.shields.io/badge/Marketplace-Default-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
 [![Licence](https://img.shields.io/badge/licence-AGPL--3.0-blue.svg)](LICENSE)
 [![Home Assistant 2024.1+](https://img.shields.io/badge/Home%20Assistant-2024.1%2B-41BDF5.svg)](https://www.home-assistant.io/)
 
@@ -65,14 +67,13 @@ Elle fonctionne avec tout panneau `alarm_control_panel` de Home Assistant : **Aj
 
 ### Avec le Marketplace
 
-La carte n'est pas encore dans le catalogue ([demande en cours](https://github.com/hacs/default/pull/17149)). En attendant, ajoutez-la par son lien :
+La carte est dans le catalogue du Marketplace :
 
-1. **Paramètres › Marketplace**, puis en haut à droite **Ajouter depuis un lien** (*Add from link*).
-2. Collez `https://github.com/Marlboro62/alarme-card` et validez. Si le type est demandé, choisissez **Tableau de bord**. Home Assistant peut vous demander de connecter un compte GitHub.
-3. Ouvrez **Carte Alarme** dans la liste, installez-la, puis rechargez la page (**Ctrl+F5**).
-4. Ajoutez la **Carte Alarme** à un tableau de bord.
+1. Ouvrez **Paramètres › Marketplace** et cherchez **Carte Alarme**.
+2. Installez-la, puis rechargez la page (**Ctrl+F5**).
+3. Ajoutez la **Carte Alarme** à un tableau de bord.
 
-Avant Home Assistant 2026.11, le Marketplace s'appelait HACS : menu ⋮ › **Dépôts personnalisés**, même adresse, type **Tableau de bord**.
+Avant Home Assistant 2026.11, le Marketplace s'appelait HACS : ouvrez **HACS** et cherchez **Carte Alarme**.
 
 ### Manuellement
 
