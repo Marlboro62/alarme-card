@@ -117,14 +117,14 @@
   const resetLog = () => {
     log = [{ t: now() - 27 * 60 * MIN, type: "arm_night", who: "Alex" }, { t: now() - 19 * 60 * MIN, type: "disarm_night", who: "Alex" }, { t: now() - 9 * 60 * MIN, type: "arm", who: "Camille" }, { t: now() - 120 * MIN, type: "disarm", who: "Camille" }];
     if (ui.state !== "disarmed") log.push({ t: now() - 35 * MIN, type: "arm", who: "Camille" });
-    if (ui.state === "triggered") log.push({ t: now() - MIN, type: "alarm", who: "Porte d'entrée", room: "Entrée" });
+    if (ui.state === "triggered") log.push({ t: now() - MIN, type: "alarm", who: "Porte de service", room: "Entrée" });
     if (ui.sensors === "smoke") log.push({ t: now() - 2 * MIN, type: "fire", who: "Détecteur de fumée", room: "Cuisine" });
   };
   const enter = (state, who) => {
     ui.state = state; by = who ?? "Camille"; since = now();
     clearTimeout(timer);
     if (state === "arming") timer = setTimeout(() => { enter("armed_away"); render(); }, 30000);
-    if (state === "pending") timer = setTimeout(() => { enter("triggered", ""); log.push({ t: now(), type: "alarm", who: "Porte d'entrée", room: "Entrée" }); render(); }, 30000);
+    if (state === "pending") timer = setTimeout(() => { enter("triggered", ""); log.push({ t: now(), type: "alarm", who: "Porte de service", room: "Entrée" }); render(); }, 30000);
   };
 
   const hass = () => {
@@ -138,7 +138,7 @@
     const s = ui.state, burglar = s === "triggered" || s === "pending", dead = s === "unavailable";
     const attrs = { friendly_name: ajax ? "Maison exemple" : "Alarmo", supported_features: ajax ? 7 : 39, code_format: ui.code === "none" ? null : ui.code, code_arm_required: ui.code !== "none", changed_by: s === "triggered" ? null : by };
     if (ajax) Object.assign(attrs, { malfunctions: ui.sensors === "cut" ? 1 : 0, connection_status: "ONLINE", delay_ends_at: s === "arming" || s === "pending" ? iso(since + 30000) : null });
-    else Object.assign(attrs, { delay: s === "arming" || s === "pending" ? 30 : null, open_sensors: s === "triggered" ? { "binary_sensor.porte_entree": "on" } : null });
+    else Object.assign(attrs, { delay: s === "arming" || s === "pending" ? 30 : null, open_sensors: s === "triggered" ? { "binary_sensor.porte_service": "on" } : null });
     add(PANEL[ui.system], s, dead ? { friendly_name: attrs.friendly_name, supported_features: attrs.supported_features } : attrs, hub, ajax ? "aegis_ajax" : "alarmo");
     states[PANEL[ui.system]].last_changed = iso(since);
     const sensor = (slug, name, dc, on, pile, off, ago) => {
@@ -147,18 +147,18 @@
       add(`binary_sensor.${slug}`, x, { device_class: dc, friendly_name: name }, slug, platform, undefined, ago);
       add(`sensor.${slug}_pile`, x === "unavailable" ? x : pile, { device_class: "battery", unit_of_measurement: "%", friendly_name: `${name} Pile` }, slug);
     };
-    sensor("porte_entree", "Porte d'entrée", "door", burglar, 88, false, MIN);
-    sensor("fenetre_cuisine", "Fenêtre cuisine", "window", ui.sensors === "open", 71);
+    sensor("porte_service", "Porte de service", "door", burglar, 88, false, MIN);
+    sensor("baie_vitree", "Baie vitrée", "window", ui.sensors === "open", 71);
     sensor("porte_garage", "Porte du garage", "garage_door", false, ui.sensors === "open" ? 12 : 64);
-    sensor("mouvement_entree", "Mouvement entrée", "motion", s === "triggered", 93, false, MIN / 2);
-    sensor("mouvement_salon", "Mouvement salon", "motion", false, 90, ui.sensors === "cut");
+    sensor("mouvement_hall", "Mouvement hall", "motion", s === "triggered", 93, false, MIN / 2);
+    sensor("mouvement_veranda", "Mouvement véranda", "motion", false, 90, ui.sensors === "cut");
     sensor("fumee_cuisine", "Détecteur de fumée", "smoke", ui.sensors === "smoke", 97);
     sensor("fuite_cave", "Fuite cave", "moisture", false, 85);
     if (ajax) {
       // comme avec Aegis : plusieurs alertes par détecteur d'ouverture
-      for (const [slug, name] of [["porte_entree", "Porte d'entrée"], ["fenetre_cuisine", "Fenêtre cuisine"], ["porte_garage", "Porte du garage"]]) {
+      for (const [slug, name] of [["porte_service", "Porte de service"], ["baie_vitree", "Baie vitrée"], ["porte_garage", "Porte du garage"]]) {
         for (const [key, dc, label] of [["ext_alert", "safety", "Alerte contact externe"], ["vibration", "vibration", "Vibration"], ["tilt", "tamper", "Inclinaison"], ["tamper", "tamper", "Sabotage du boîtier"]]) {
-          add(`binary_sensor.${slug}_${key}`, dead ? "unavailable" : s === "triggered" && slug === "porte_entree" && key === "vibration" ? "on" : "off", { device_class: dc, friendly_name: `${name} ${label}` }, slug, platform, key, MIN);
+          add(`binary_sensor.${slug}_${key}`, dead ? "unavailable" : s === "triggered" && slug === "porte_service" && key === "vibration" ? "on" : "off", { device_class: dc, friendly_name: `${name} ${label}` }, slug, platform, key, MIN);
         }
       }
       add("binary_sensor.centrale_secteur", dead ? "unavailable" : ui.sensors === "cut" ? "off" : "on", { device_class: "plug", friendly_name: "Centrale Secteur" }, hub, platform, "mains_power");
@@ -203,7 +203,7 @@
     };
   };
 
-  const config = () => ({ type: "custom:alarme-card", entity: PANEL[ui.system], ...(ui.system === "alarmo" ? { sensors: ["porte_entree", "fenetre_cuisine", "porte_garage", "mouvement_entree", "mouvement_salon", "fumee_cuisine", "fuite_cave"].map((x) => `binary_sensor.${x}`) } : {}), ...(ui.alerts === "none" ? {} : { notify: ["notify.mobile_app_telephone_camille", "notify.mobile_app_tablette_salon"], alert_automation: "automation.alertes_alarme" }), ...(ui.theme === "v2" ? {} : { theme: ui.theme }), ...extra });
+  const config = () => ({ type: "custom:alarme-card", entity: PANEL[ui.system], ...(ui.system === "alarmo" ? { sensors: ["porte_service", "baie_vitree", "porte_garage", "mouvement_hall", "mouvement_veranda", "fumee_cuisine", "fuite_cave"].map((x) => `binary_sensor.${x}`) } : {}), ...(ui.alerts === "none" ? {} : { notify: ["notify.mobile_app_telephone_camille", "notify.mobile_app_tablette_salon"], alert_automation: "automation.alertes_alarme" }), ...(ui.theme === "v2" ? {} : { theme: ui.theme }), ...extra });
   const yaml = (c) => Object.entries(c).map(([k, v]) => (Array.isArray(v) ? `${k}:\n${v.map((x) => `  - ${x}`).join("\n")}` : `${k}: ${v}`)).join("\n");
   const card = document.createElement("alarme-card"), editor = document.createElement("alarme-card-editor");
   let shown = "";
