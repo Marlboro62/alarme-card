@@ -43,6 +43,12 @@ Elle fonctionne avec tout panneau `alarm_control_panel` de Home Assistant : **Aj
 
 **🎮 [Essayer la démo en ligne](https://marlboro62.github.io/alarme-card/docs/demo.html)** : la vraie carte avec des données inventées, sans Home Assistant ni alarme.
 
+| Désarmée | Armée | Alarme déclenchée |
+| --- | --- | --- |
+| <img src="https://raw.githubusercontent.com/Marlboro62/alarme-card/main/images/desarmee.png" alt="Désarmée" width="300"> | <img src="https://raw.githubusercontent.com/Marlboro62/alarme-card/main/images/armee.png" alt="Armée" width="300"> | <img src="https://raw.githubusercontent.com/Marlboro62/alarme-card/main/images/declenchee.png" alt="Alarme déclenchée" width="300"> |
+
+*Aperçus réalisés avec la démo et des valeurs fictives.*
+
 ## Ce que la carte affiche
 
 - **État** : désarmée, armée (absent, présent, nuit, vacances, personnalisé), armement en cours, entrée détectée, déclenchée ou indisponible, avec depuis quand et par qui si l'intégration le fournit.
